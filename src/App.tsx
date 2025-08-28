@@ -13,6 +13,9 @@ import { DependencyAnalytics } from '@/components/DependencyAnalytics'
 import { OptimizationRecommendations } from '@/components/OptimizationRecommendations'
 import { PerformanceTrends } from '@/components/PerformanceTrends'
 import { PerformanceDemo } from '@/components/PerformanceDemo'
+import { PerformanceBenchmarks } from '@/components/PerformanceBenchmarks'
+import { PerformanceComparison } from '@/components/PerformanceComparison'
+import { LoadTesting } from '@/components/LoadTesting'
 import { JobSimulator } from '@/lib/job-simulator'
 import { Job, JobPriority, Workflow } from '@/lib/job-utils'
 import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
@@ -206,6 +209,15 @@ function App() {
         {jobs.some(job => job.status === 'completed' || job.status === 'failed') && (
           <PerformanceTrends jobs={jobs} />
         )}
+
+        {/* Performance Benchmarks - Always show for creating and running tests */}
+        <PerformanceBenchmarks onAddJob={handleAddJob} />
+
+        {/* Performance Comparison - Show if benchmarks exist */}
+        <PerformanceComparison jobs={jobs} />
+
+        {/* Load Testing - Always show for stress testing */}
+        <LoadTesting onAddJob={handleAddJob} />
 
         {/* Optimization Recommendations - Show if there are jobs to analyze */}
         {jobs.length > 0 && (
