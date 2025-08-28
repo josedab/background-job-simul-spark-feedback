@@ -5,7 +5,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { JOB_TEMPLATES, JobTemplate, createJob } from '@/lib/job-utils'
+import { Badge } from '@/components/ui/badge'
+import { JOB_TEMPLATES, JobTemplate, createJob, JobPriority, getPriorityColor, getPriorityLabel } from '@/lib/job-utils'
 import { Plus } from '@phosphor-icons/react'
 
 interface AddJobDialogProps {
@@ -17,9 +18,10 @@ export function AddJobDialog({ onAddJob }: AddJobDialogProps) {
   const [selectedTemplate, setSelectedTemplate] = useState<JobTemplate | null>(null)
   const [customName, setCustomName] = useState('')
   const [customDuration, setCustomDuration] = useState('5000')
+  const [priority, setPriority] = useState<JobPriority>('normal')
 
   const handleQuickAdd = (template: JobTemplate) => {
-    const job = createJob(template)
+    const job = createJob(template, undefined, priority)
     onAddJob(job)
   }
 
@@ -31,14 +33,17 @@ export function AddJobDialog({ onAddJob }: AddJobDialogProps) {
       duration: parseInt(customDuration) || 5000
     }
     
-    const job = createJob(template, customName || template.name)
+    const job = createJob(template, customName || template.name, priority)
     onAddJob(job)
     
     setSelectedTemplate(null)
     setCustomName('')
     setCustomDuration('5000')
+    setPriority('normal')
     setOpen(false)
   }
+
+  const priorities: JobPriority[] = ['low', 'normal', 'high', 'urgent']
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
@@ -55,6 +60,27 @@ export function AddJobDialog({ onAddJob }: AddJobDialogProps) {
         </DialogHeader>
         
         <div className="space-y-6">
+          <div className="space-y-3">
+            <Label>Job Priority</Label>
+            <div className="flex flex-wrap gap-2">
+              {priorities.map((p) => (
+                <button
+                  key={p}
+                  onClick={() => setPriority(p)}
+                  className={`rounded-md transition-colors ${
+                    priority === p 
+                      ? 'ring-2 ring-ring ring-offset-2' 
+                      : ''
+                  }`}
+                >
+                  <Badge className={getPriorityColor(p)}>
+                    {getPriorityLabel(p)}
+                  </Badge>
+                </button>
+              ))}
+            </div>
+          </div>
+          
           <div>
             <h3 className="text-lg font-medium mb-3">Quick Add Templates</h3>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

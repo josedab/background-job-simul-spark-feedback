@@ -3,9 +3,10 @@ import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { QueueStats } from '@/components/QueueStats'
 import { JobCard } from '@/components/JobCard'
+import { PendingJobsQueue } from '@/components/PendingJobsQueue'
 import { AddJobDialog } from '@/components/AddJobDialog'
 import { JobSimulator } from '@/lib/job-simulator'
-import { Job } from '@/lib/job-utils'
+import { Job, JobPriority } from '@/lib/job-utils'
 import { Trash2, RefreshCw } from '@phosphor-icons/react'
 
 // Create singleton simulator instance
@@ -22,6 +23,10 @@ function App() {
         job.status = 'pending' // Reset running jobs to pending on reload
         job.progress = 0
         job.startTime = undefined
+      }
+      // Ensure priority exists for backwards compatibility
+      if (!job.priority) {
+        job.priority = 'normal'
       }
       simulator.addJob(job)
     })
@@ -57,6 +62,14 @@ function App() {
 
   const handleClearCompleted = () => {
     simulator.clearCompleted()
+  }
+
+  const handleReorderJob = (jobId: string, newPosition: number) => {
+    simulator.reorderJob(jobId, newPosition)
+  }
+
+  const handlePriorityChange = (jobId: string, priority: JobPriority) => {
+    simulator.updateJobPriority(jobId, priority)
   }
 
   const pendingJobs = jobs.filter(job => job.status === 'pending')
@@ -107,22 +120,14 @@ function App() {
           )}
 
           {pendingJobs.length > 0 && (
-            <div>
-              <h2 className="text-xl font-semibold mb-4">
-                Pending Jobs ({pendingJobs.length})
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {pendingJobs.map(job => (
-                  <JobCard
-                    key={job.id}
-                    job={job}
-                    onCancel={handleCancelJob}
-                    onRetry={handleRetryJob}
-                    onRemove={handleRemoveJob}
-                  />
-                ))}
-              </div>
-            </div>
+            <PendingJobsQueue
+              jobs={pendingJobs}
+              onCancel={handleCancelJob}
+              onRetry={handleRetryJob}
+              onRemove={handleRemoveJob}
+              onReorder={handleReorderJob}
+              onPriorityChange={handlePriorityChange}
+            />
           )}
 
           {completedJobs.length > 0 && (

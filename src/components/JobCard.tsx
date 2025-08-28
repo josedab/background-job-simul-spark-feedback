@@ -2,7 +2,8 @@ import { Card, CardContent, CardHeader } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
-import { Job, getStatusColor, formatDuration } from '@/lib/job-utils'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { Job, getStatusColor, formatDuration, JobPriority, getPriorityColor, getPriorityLabel } from '@/lib/job-utils'
 import { 
   Clock, 
   Play, 
@@ -11,7 +12,9 @@ import {
   StopCircle, 
   X, 
   RotateCcw,
-  Trash2 
+  Trash2,
+  CaretUp,
+  CaretDown
 } from '@phosphor-icons/react'
 
 interface JobCardProps {
@@ -19,9 +22,22 @@ interface JobCardProps {
   onCancel: (jobId: string) => void
   onRetry: (jobId: string) => void
   onRemove: (jobId: string) => void
+  onReorder?: (jobId: string, direction: 'up' | 'down') => void
+  onPriorityChange?: (jobId: string, priority: JobPriority) => void
+  canMoveUp?: boolean
+  canMoveDown?: boolean
 }
 
-export function JobCard({ job, onCancel, onRetry, onRemove }: JobCardProps) {
+export function JobCard({ 
+  job, 
+  onCancel, 
+  onRetry, 
+  onRemove, 
+  onReorder,
+  onPriorityChange,
+  canMoveUp,
+  canMoveDown 
+}: JobCardProps) {
   const getStatusIcon = () => {
     switch (job.status) {
       case 'pending': return <Clock className="h-3 w-3" />
@@ -41,23 +57,88 @@ export function JobCard({ job, onCancel, onRetry, onRemove }: JobCardProps) {
   const canCancel = job.status === 'pending' || job.status === 'running'
   const canRetry = job.status === 'failed' || job.status === 'cancelled'
   const canRemove = job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled'
+  const canReorder = job.status === 'pending' && onReorder
+  const canChangePriority = job.status === 'pending' && onPriorityChange
+
+  const priorities: JobPriority[] = ['low', 'normal', 'high', 'urgent']
 
   return (
     <Card className="transition-all duration-200 hover:shadow-md">
       <CardHeader className="pb-3">
         <div className="flex items-start justify-between">
-          <div className="space-y-1">
-            <h3 className="font-medium leading-none">{job.name}</h3>
+          <div className="space-y-1 flex-1">
+            <div className="flex items-center gap-2">
+              <h3 className="font-medium leading-none">{job.name}</h3>
+              <Badge className={getPriorityColor(job.priority)}>
+                {getPriorityLabel(job.priority)}
+              </Badge>
+            </div>
             <p className="text-sm text-muted-foreground font-mono">{job.id}</p>
+            {job.status === 'pending' && typeof job.queuePosition === 'number' && (
+              <p className="text-xs text-muted-foreground">Queue position: {job.queuePosition + 1}</p>
+            )}
           </div>
-          <Badge variant="outline" className={getStatusColor(job.status)}>
-            {getStatusIcon()}
-            <span className="ml-1 capitalize">{job.status}</span>
-          </Badge>
+          <div className="flex items-center gap-2">
+            {canReorder && (
+              <div className="flex flex-col">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onReorder!(job.id, 'up')}
+                  disabled={!canMoveUp}
+                  className="h-6 w-6 p-0"
+                >
+                  <CaretUp className="h-3 w-3" />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => onReorder!(job.id, 'down')}
+                  disabled={!canMoveDown}
+                  className="h-6 w-6 p-0"
+                >
+                  <CaretDown className="h-3 w-3" />
+                </Button>
+              </div>
+            )}
+            <Badge variant="outline" className={getStatusColor(job.status)}>
+              {getStatusIcon()}
+              <span className="ml-1 capitalize">{job.status}</span>
+            </Badge>
+          </div>
         </div>
       </CardHeader>
       
       <CardContent className="space-y-4">
+        {canChangePriority && (
+          <div className="space-y-2">
+            <label className="text-sm font-medium">Priority</label>
+            <Select
+              value={job.priority}
+              onValueChange={(value: JobPriority) => onPriorityChange!(job.id, value)}
+            >
+              <SelectTrigger className="h-8">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {priorities.map((priority) => (
+                  <SelectItem key={priority} value={priority}>
+                    <div className="flex items-center gap-2">
+                      <div className={`w-2 h-2 rounded-full ${
+                        priority === 'low' ? 'bg-muted' :
+                        priority === 'normal' ? 'bg-secondary' :
+                        priority === 'high' ? 'bg-warning' :
+                        'bg-destructive'
+                      }`} />
+                      {getPriorityLabel(priority)}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        )}
+
         {job.status === 'running' && (
           <div className="space-y-2">
             <div className="flex justify-between text-sm">

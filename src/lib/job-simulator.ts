@@ -1,4 +1,4 @@
-import { Job, JobStatus } from './job-utils'
+import { Job, JobStatus, getPriorityValue } from './job-utils'
 
 export class JobSimulator {
   private jobs: Map<string, Job> = new Map()
@@ -11,16 +11,71 @@ export class JobSimulator {
 
   addJob(job: Job): void {
     this.jobs.set(job.id, { ...job })
+    this.updateQueuePositions()
     this.notifyListeners()
   }
 
   getJobs(): Job[] {
     return Array.from(this.jobs.values()).sort((a, b) => {
+      // Sort by status first (running > pending > completed/failed/cancelled)
+      const statusOrder = { running: 3, pending: 2, completed: 1, failed: 1, cancelled: 1 }
+      const statusDiff = (statusOrder[b.status] || 0) - (statusOrder[a.status] || 0)
+      
+      if (statusDiff !== 0) return statusDiff
+      
+      // For pending jobs, sort by priority then queue position
+      if (a.status === 'pending' && b.status === 'pending') {
+        const priorityDiff = getPriorityValue(b.priority) - getPriorityValue(a.priority)
+        if (priorityDiff !== 0) return priorityDiff
+        return (a.queuePosition || 0) - (b.queuePosition || 0)
+      }
+      
+      // For other statuses, sort by start time (most recent first)
       if (a.startTime && b.startTime) {
         return b.startTime - a.startTime
       }
+      
       return 0
     })
+  }
+
+  reorderJob(jobId: string, newPosition: number): void {
+    const job = this.jobs.get(jobId)
+    if (!job || job.status !== 'pending') return
+
+    const pendingJobs = Array.from(this.jobs.values())
+      .filter(j => j.status === 'pending')
+      .sort((a, b) => {
+        const priorityDiff = getPriorityValue(b.priority) - getPriorityValue(a.priority)
+        if (priorityDiff !== 0) return priorityDiff
+        return (a.queuePosition || 0) - (b.queuePosition || 0)
+      })
+
+    // Remove the job from its current position
+    const currentIndex = pendingJobs.findIndex(j => j.id === jobId)
+    if (currentIndex === -1) return
+
+    pendingJobs.splice(currentIndex, 1)
+    
+    // Insert at new position
+    const targetIndex = Math.max(0, Math.min(newPosition, pendingJobs.length))
+    pendingJobs.splice(targetIndex, 0, job)
+
+    // Update queue positions
+    pendingJobs.forEach((j, index) => {
+      j.queuePosition = index
+    })
+
+    this.notifyListeners()
+  }
+
+  updateJobPriority(jobId: string, priority: Job['priority']): void {
+    const job = this.jobs.get(jobId)
+    if (!job || job.status !== 'pending') return
+
+    job.priority = priority
+    this.updateQueuePositions()
+    this.notifyListeners()
   }
 
   cancelJob(jobId: string): void {
@@ -66,7 +121,14 @@ export class JobSimulator {
 
   private processQueue(): void {
     setInterval(() => {
-      const pendingJobs = Array.from(this.jobs.values()).filter(job => job.status === 'pending')
+      const pendingJobs = Array.from(this.jobs.values())
+        .filter(job => job.status === 'pending')
+        .sort((a, b) => {
+          const priorityDiff = getPriorityValue(b.priority) - getPriorityValue(a.priority)
+          if (priorityDiff !== 0) return priorityDiff
+          return (a.queuePosition || 0) - (b.queuePosition || 0)
+        })
+      
       const runningJobs = Array.from(this.jobs.values()).filter(job => job.status === 'running')
       
       // Start pending jobs (max 3 concurrent)
@@ -75,6 +137,20 @@ export class JobSimulator {
         this.startJob(jobToStart)
       }
     }, 500)
+  }
+
+  private updateQueuePositions(): void {
+    const pendingJobs = Array.from(this.jobs.values())
+      .filter(job => job.status === 'pending')
+      .sort((a, b) => {
+        const priorityDiff = getPriorityValue(b.priority) - getPriorityValue(a.priority)
+        if (priorityDiff !== 0) return priorityDiff
+        return (a.queuePosition || 0) - (b.queuePosition || 0)
+      })
+
+    pendingJobs.forEach((job, index) => {
+      job.queuePosition = index
+    })
   }
 
   private startJob(job: Job): void {

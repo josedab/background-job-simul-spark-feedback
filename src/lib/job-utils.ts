@@ -1,4 +1,5 @@
 export type JobStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+export type JobPriority = 'low' | 'normal' | 'high' | 'urgent'
 
 export interface Job {
   id: string
@@ -6,6 +7,8 @@ export interface Job {
   status: JobStatus
   progress: number
   duration: number
+  priority: JobPriority
+  queuePosition?: number
   startTime?: number
   endTime?: number
   error?: string
@@ -31,13 +34,14 @@ export function generateJobId(): string {
   return `job_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
 }
 
-export function createJob(template: JobTemplate, customName?: string): Job {
+export function createJob(template: JobTemplate, customName?: string, priority: JobPriority = 'normal'): Job {
   return {
     id: generateJobId(),
     name: customName || template.name,
     status: 'pending',
     progress: 0,
     duration: template.duration,
+    priority,
     type: template.type
   }
 }
@@ -65,5 +69,32 @@ export function getJobIcon(status: JobStatus): string {
     case 'completed': return 'CheckCircle'
     case 'failed': return 'XCircle'
     case 'cancelled': return 'StopCircle'
+  }
+}
+
+export function getPriorityColor(priority: JobPriority): string {
+  switch (priority) {
+    case 'low': return 'bg-muted text-muted-foreground'
+    case 'normal': return 'bg-secondary text-secondary-foreground'
+    case 'high': return 'bg-warning text-warning-foreground'
+    case 'urgent': return 'bg-destructive text-destructive-foreground'
+  }
+}
+
+export function getPriorityLabel(priority: JobPriority): string {
+  switch (priority) {
+    case 'low': return 'Low'
+    case 'normal': return 'Normal'
+    case 'high': return 'High'
+    case 'urgent': return 'Urgent'
+  }
+}
+
+export function getPriorityValue(priority: JobPriority): number {
+  switch (priority) {
+    case 'low': return 1
+    case 'normal': return 2
+    case 'high': return 3
+    case 'urgent': return 4
   }
 }
