@@ -15,6 +15,12 @@ export interface Job {
   type: 'data-processing' | 'file-upload' | 'email-batch' | 'image-resize' | 'backup' | 'custom'
   behavior?: JobBehavior
   failureRate?: number
+  // Dependency and workflow fields
+  dependencies?: string[] // Job IDs that must complete before this job can start
+  dependents?: string[] // Job IDs that depend on this job
+  workflowId?: string // ID of the workflow this job belongs to
+  isWorkflowRoot?: boolean // True if this is the starting job of a workflow
+  tags?: string[] // Tags for grouping and filtering
 }
 
 export type JobBehavior = 'standard' | 'unstable' | 'slow-start' | 'burst' | 'memory-leak'
@@ -28,6 +34,32 @@ export interface JobTemplate {
   category: string
   description: string
   icon: string
+  // Workflow template fields
+  isWorkflowTemplate?: boolean
+  workflowSteps?: WorkflowStep[]
+}
+
+export interface WorkflowStep {
+  name: string
+  type: Job['type']
+  duration: number
+  failureRate: number
+  behavior?: JobBehavior
+  dependencies?: number[] // Indices of previous steps this depends on
+  priority?: JobPriority
+  icon: string
+}
+
+export interface Workflow {
+  id: string
+  name: string
+  description: string
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
+  jobs: Job[]
+  createdAt: number
+  completedAt?: number
+  progress: number
+  tags?: string[]
 }
 
 export const JOB_TEMPLATES: JobTemplate[] = [
@@ -189,6 +221,258 @@ export const JOB_TEMPLATES: JobTemplate[] = [
     category: 'System Operations',
     description: 'Comprehensive system diagnostics with variable results',
     icon: 'Heart'
+  },
+
+  // Workflow Templates
+  {
+    name: 'E-commerce Order Processing',
+    type: 'custom',
+    duration: 0,
+    failureRate: 0,
+    category: 'Workflows',
+    description: 'Complete order processing pipeline from payment to delivery',
+    icon: 'ShoppingCart',
+    isWorkflowTemplate: true,
+    workflowSteps: [
+      {
+        name: 'Validate Payment',
+        type: 'data-processing',
+        duration: 3000,
+        failureRate: 0.05,
+        behavior: 'standard',
+        icon: 'CreditCard'
+      },
+      {
+        name: 'Update Inventory',
+        type: 'data-processing',
+        duration: 2000,
+        failureRate: 0.02,
+        behavior: 'standard',
+        dependencies: [0],
+        icon: 'Package'
+      },
+      {
+        name: 'Generate Invoice',
+        type: 'file-upload',
+        duration: 4000,
+        failureRate: 0.03,
+        behavior: 'standard',
+        dependencies: [0],
+        icon: 'Receipt'
+      },
+      {
+        name: 'Send Confirmation Email',
+        type: 'email-batch',
+        duration: 2500,
+        failureRate: 0.05,
+        behavior: 'standard',
+        dependencies: [1, 2],
+        icon: 'Envelope'
+      },
+      {
+        name: 'Schedule Shipping',
+        type: 'data-processing',
+        duration: 3500,
+        failureRate: 0.08,
+        behavior: 'standard',
+        dependencies: [1],
+        icon: 'Truck'
+      }
+    ]
+  },
+  {
+    name: 'Content Publishing Pipeline',
+    type: 'custom',
+    duration: 0,
+    failureRate: 0,
+    category: 'Workflows',
+    description: 'Complete content creation and publishing workflow',
+    icon: 'Article',
+    isWorkflowTemplate: true,
+    workflowSteps: [
+      {
+        name: 'Process Images',
+        type: 'image-resize',
+        duration: 8000,
+        failureRate: 0.10,
+        behavior: 'burst',
+        icon: 'Image'
+      },
+      {
+        name: 'Generate Thumbnails',
+        type: 'image-resize',
+        duration: 5000,
+        failureRate: 0.08,
+        behavior: 'standard',
+        dependencies: [0],
+        icon: 'Squares'
+      },
+      {
+        name: 'Validate Content',
+        type: 'data-processing',
+        duration: 4000,
+        failureRate: 0.15,
+        behavior: 'standard',
+        icon: 'CheckCircle'
+      },
+      {
+        name: 'Publish to CDN',
+        type: 'file-upload',
+        duration: 6000,
+        failureRate: 0.12,
+        behavior: 'standard',
+        dependencies: [1, 2],
+        icon: 'Globe'
+      },
+      {
+        name: 'Update Search Index',
+        type: 'data-processing',
+        duration: 3000,
+        failureRate: 0.05,
+        behavior: 'standard',
+        dependencies: [3],
+        icon: 'MagnifyingGlass'
+      },
+      {
+        name: 'Send Notifications',
+        type: 'email-batch',
+        duration: 2000,
+        failureRate: 0.03,
+        behavior: 'burst',
+        dependencies: [3],
+        icon: 'Bell'
+      }
+    ]
+  },
+  {
+    name: 'Data Analytics Pipeline',
+    type: 'custom',
+    duration: 0,
+    failureRate: 0,
+    category: 'Workflows',
+    description: 'ETL pipeline for analytics data processing',
+    icon: 'ChartLine',
+    isWorkflowTemplate: true,
+    workflowSteps: [
+      {
+        name: 'Extract Raw Data',
+        type: 'data-processing',
+        duration: 12000,
+        failureRate: 0.08,
+        behavior: 'slow-start',
+        icon: 'Database'
+      },
+      {
+        name: 'Data Validation',
+        type: 'data-processing',
+        duration: 6000,
+        failureRate: 0.20,
+        behavior: 'unstable',
+        dependencies: [0],
+        icon: 'Shield'
+      },
+      {
+        name: 'Clean & Transform',
+        type: 'data-processing',
+        duration: 15000,
+        failureRate: 0.12,
+        behavior: 'standard',
+        dependencies: [1],
+        icon: 'Funnel'
+      },
+      {
+        name: 'Generate Reports',
+        type: 'file-upload',
+        duration: 8000,
+        failureRate: 0.05,
+        behavior: 'standard',
+        dependencies: [2],
+        icon: 'FileText'
+      },
+      {
+        name: 'Update Dashboard',
+        type: 'data-processing',
+        duration: 4000,
+        failureRate: 0.03,
+        behavior: 'burst',
+        dependencies: [2],
+        icon: 'ChartBar'
+      },
+      {
+        name: 'Archive Data',
+        type: 'backup',
+        duration: 7000,
+        failureRate: 0.02,
+        behavior: 'standard',
+        dependencies: [3, 4],
+        icon: 'Archive'
+      }
+    ]
+  },
+  {
+    name: 'User Onboarding Flow',
+    type: 'custom',
+    duration: 0,
+    failureRate: 0,
+    category: 'Workflows',
+    description: 'Complete new user onboarding and setup process',
+    icon: 'UserPlus',
+    isWorkflowTemplate: true,
+    workflowSteps: [
+      {
+        name: 'Create User Profile',
+        type: 'data-processing',
+        duration: 3000,
+        failureRate: 0.03,
+        behavior: 'standard',
+        icon: 'User'
+      },
+      {
+        name: 'Setup Permissions',
+        type: 'data-processing',
+        duration: 2500,
+        failureRate: 0.05,
+        behavior: 'standard',
+        dependencies: [0],
+        icon: 'Lock'
+      },
+      {
+        name: 'Generate Avatar',
+        type: 'image-resize',
+        duration: 4000,
+        failureRate: 0.08,
+        behavior: 'standard',
+        dependencies: [0],
+        icon: 'Image'
+      },
+      {
+        name: 'Send Welcome Email',
+        type: 'email-batch',
+        duration: 2000,
+        failureRate: 0.05,
+        behavior: 'standard',
+        dependencies: [1],
+        icon: 'Envelope'
+      },
+      {
+        name: 'Create Sample Data',
+        type: 'data-processing',
+        duration: 5000,
+        failureRate: 0.10,
+        behavior: 'burst',
+        dependencies: [1, 2],
+        icon: 'Sparkle'
+      },
+      {
+        name: 'Schedule Follow-up',
+        type: 'email-batch',
+        duration: 1500,
+        failureRate: 0.02,
+        behavior: 'standard',
+        dependencies: [3, 4],
+        icon: 'Clock'
+      }
+    ]
   }
 ]
 
@@ -206,8 +490,155 @@ export function createJob(template: JobTemplate, customName?: string, priority: 
     priority,
     type: template.type,
     behavior: template.behavior,
-    failureRate: template.failureRate
+    failureRate: template.failureRate,
+    dependencies: [],
+    dependents: [],
+    tags: []
   }
+}
+
+export function generateWorkflowId(): string {
+  return `workflow_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`
+}
+
+export function createWorkflowFromTemplate(template: JobTemplate, customName?: string): Workflow {
+  if (!template.isWorkflowTemplate || !template.workflowSteps) {
+    throw new Error('Template is not a workflow template')
+  }
+
+  const workflowId = generateWorkflowId()
+  const jobs: Job[] = []
+  
+  // Create jobs for each step
+  template.workflowSteps.forEach((step, index) => {
+    const job: Job = {
+      id: generateJobId(),
+      name: step.name,
+      status: 'pending',
+      progress: 0,
+      duration: step.duration,
+      priority: step.priority || 'normal',
+      type: step.type,
+      behavior: step.behavior,
+      failureRate: step.failureRate,
+      workflowId,
+      isWorkflowRoot: index === 0 && (!step.dependencies || step.dependencies.length === 0),
+      dependencies: [],
+      dependents: [],
+      tags: ['workflow', template.name.toLowerCase().replace(/\s+/g, '-')]
+    }
+    jobs.push(job)
+  })
+
+  // Set up dependencies based on workflow steps
+  template.workflowSteps.forEach((step, index) => {
+    if (step.dependencies) {
+      step.dependencies.forEach(depIndex => {
+        if (depIndex < jobs.length) {
+          jobs[index].dependencies!.push(jobs[depIndex].id)
+          jobs[depIndex].dependents!.push(jobs[index].id)
+        }
+      })
+    }
+  })
+
+  const workflow: Workflow = {
+    id: workflowId,
+    name: customName || template.name,
+    description: template.description,
+    status: 'pending',
+    jobs,
+    createdAt: Date.now(),
+    progress: 0,
+    tags: ['workflow']
+  }
+
+  return workflow
+}
+
+export function calculateWorkflowProgress(workflow: Workflow): number {
+  if (workflow.jobs.length === 0) return 0
+  
+  const totalProgress = workflow.jobs.reduce((sum, job) => {
+    if (job.status === 'completed') return sum + 100
+    if (job.status === 'running') return sum + job.progress
+    return sum
+  }, 0)
+  
+  return Math.round(totalProgress / workflow.jobs.length)
+}
+
+export function getWorkflowStatus(workflow: Workflow): Workflow['status'] {
+  const jobs = workflow.jobs
+  
+  if (jobs.every(job => job.status === 'completed')) return 'completed'
+  if (jobs.some(job => job.status === 'failed')) return 'failed'
+  if (jobs.some(job => job.status === 'cancelled')) return 'cancelled'
+  if (jobs.some(job => job.status === 'running')) return 'running'
+  
+  return 'pending'
+}
+
+export function getReadyJobs(jobs: Job[]): Job[] {
+  return jobs.filter(job => {
+    if (job.status !== 'pending') return false
+    if (!job.dependencies || job.dependencies.length === 0) return true
+    
+    // Check if all dependencies are completed
+    return job.dependencies.every(depId => {
+      const depJob = jobs.find(j => j.id === depId)
+      return depJob?.status === 'completed'
+    })
+  })
+}
+
+export function canJobStart(job: Job, allJobs: Job[]): boolean {
+  if (job.status !== 'pending') return false
+  if (!job.dependencies || job.dependencies.length === 0) return true
+  
+  return job.dependencies.every(depId => {
+    const depJob = allJobs.find(j => j.id === depId)
+    return depJob?.status === 'completed'
+  })
+}
+
+export function getDependencyChain(jobId: string, jobs: Job[]): string[] {
+  const job = jobs.find(j => j.id === jobId)
+  if (!job || !job.dependencies) return []
+  
+  const chain: string[] = []
+  const visited = new Set<string>()
+  
+  function traverse(currentJobId: string) {
+    if (visited.has(currentJobId)) return // Prevent infinite loops
+    visited.add(currentJobId)
+    
+    const currentJob = jobs.find(j => j.id === currentJobId)
+    if (!currentJob?.dependencies) return
+    
+    currentJob.dependencies.forEach(depId => {
+      chain.push(depId)
+      traverse(depId)
+    })
+  }
+  
+  traverse(jobId)
+  return [...new Set(chain)] // Remove duplicates
+}
+
+export function getJobsByWorkflow(jobs: Job[]): Record<string, Job[]> {
+  const workflows: Record<string, Job[]> = {}
+  
+  jobs.forEach(job => {
+    if (job.workflowId) {
+      if (!workflows[job.workflowId]) {
+        workflows[job.workflowId] = []
+      }
+      workflows[job.workflowId].push(job)
+    }
+  })
+  
+  return workflows
 }
 
 export function getStatusColor(status: JobStatus): string {
@@ -297,6 +728,6 @@ export function getBehaviorDescription(behavior?: JobBehavior): string {
 }
 
 export function getTemplateCategories(): string[] {
-  const categories = new Set(JOB_TEMPLATES.map(t => t.category))
+  const categories = new Set(JOB_TEMPLATES.filter(t => !t.isWorkflowTemplate).map(t => t.category))
   return Array.from(categories).sort()
 }

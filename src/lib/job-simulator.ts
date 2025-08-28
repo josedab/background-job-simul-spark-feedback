@@ -1,16 +1,34 @@
-import { Job, JobStatus, getPriorityValue } from './job-utils'
+import { Job, JobStatus, getPriorityValue, canJobStart, getReadyJobs, Workflow } from './job-utils'
 
 export class JobSimulator {
   private jobs: Map<string, Job> = new Map()
+  private workflows: Map<string, Workflow> = new Map()
   private intervals: Map<string, NodeJS.Timeout> = new Map()
-  private listeners: Set<(jobs: Job[]) => void> = new Set()
+  private listeners: Set<(jobs: Job[], workflows: Workflow[]) => void> = new Set()
 
   constructor() {
     this.processQueue()
   }
 
   addJob(job: Job): void {
+    // Ensure backwards compatibility with existing jobs
+    if (!job.dependencies) job.dependencies = []
+    if (!job.dependents) job.dependents = []
+    if (!job.tags) job.tags = []
+    
     this.jobs.set(job.id, { ...job })
+    this.updateQueuePositions()
+    this.notifyListeners()
+  }
+
+  addWorkflow(workflow: Workflow): void {
+    this.workflows.set(workflow.id, { ...workflow })
+    
+    // Add all jobs from the workflow
+    workflow.jobs.forEach(job => {
+      this.jobs.set(job.id, { ...job })
+    })
+    
     this.updateQueuePositions()
     this.notifyListeners()
   }
@@ -37,6 +55,10 @@ export class JobSimulator {
       
       return 0
     })
+  }
+
+  getWorkflows(): Workflow[] {
+    return Array.from(this.workflows.values()).sort((a, b) => b.createdAt - a.createdAt)
   }
 
   reorderJob(jobId: string, newPosition: number): void {
@@ -84,6 +106,13 @@ export class JobSimulator {
       job.status = 'cancelled'
       job.endTime = Date.now()
       this.clearJobInterval(jobId)
+      
+      // Cancel dependent jobs in the same workflow
+      if (job.workflowId) {
+        this.cancelWorkflowDependents(jobId, job.workflowId)
+      }
+      
+      this.updateWorkflowStatus(job.workflowId)
       this.notifyListeners()
     }
   }
@@ -96,13 +125,35 @@ export class JobSimulator {
       job.error = undefined
       job.startTime = undefined
       job.endTime = undefined
+      
+      // If part of a workflow, retry dependent jobs that were cancelled due to this failure
+      if (job.workflowId) {
+        this.retryWorkflowDependents(jobId, job.workflowId)
+      }
+      
+      this.updateWorkflowStatus(job.workflowId)
       this.notifyListeners()
     }
   }
 
   removeJob(jobId: string): void {
+    const job = this.jobs.get(jobId)
     this.clearJobInterval(jobId)
     this.jobs.delete(jobId)
+    
+    // Remove from workflow if applicable
+    if (job?.workflowId) {
+      const workflow = this.workflows.get(job.workflowId)
+      if (workflow) {
+        workflow.jobs = workflow.jobs.filter(j => j.id !== jobId)
+        if (workflow.jobs.length === 0) {
+          this.workflows.delete(job.workflowId)
+        } else {
+          this.updateWorkflowStatus(job.workflowId)
+        }
+      }
+    }
+    
     this.notifyListeners()
   }
 
@@ -114,26 +165,26 @@ export class JobSimulator {
     completedJobs.forEach(id => this.removeJob(id))
   }
 
-  subscribe(listener: (jobs: Job[]) => void): () => void {
+  subscribe(listener: (jobs: Job[], workflows: Workflow[]) => void): () => void {
     this.listeners.add(listener)
     return () => this.listeners.delete(listener)
   }
 
   private processQueue(): void {
     setInterval(() => {
-      const pendingJobs = Array.from(this.jobs.values())
-        .filter(job => job.status === 'pending')
+      const allJobs = Array.from(this.jobs.values())
+      const readyJobs = getReadyJobs(allJobs)
         .sort((a, b) => {
           const priorityDiff = getPriorityValue(b.priority) - getPriorityValue(a.priority)
           if (priorityDiff !== 0) return priorityDiff
           return (a.queuePosition || 0) - (b.queuePosition || 0)
         })
       
-      const runningJobs = Array.from(this.jobs.values()).filter(job => job.status === 'running')
+      const runningJobs = allJobs.filter(job => job.status === 'running')
       
-      // Start pending jobs (max 3 concurrent)
-      if (runningJobs.length < 3 && pendingJobs.length > 0) {
-        const jobToStart = pendingJobs[0]
+      // Start ready jobs (max 3 concurrent)
+      if (runningJobs.length < 3 && readyJobs.length > 0) {
+        const jobToStart = readyJobs[0]
         this.startJob(jobToStart)
       }
     }, 500)
@@ -229,10 +280,16 @@ export class JobSimulator {
     if (shouldFail) {
       job.status = 'failed'
       job.error = this.generateErrorMessage(job.type, job.behavior)
+      
+      // If part of a workflow, handle failure
+      if (job.workflowId) {
+        this.handleWorkflowJobFailure(job.id, job.workflowId)
+      }
     } else {
       job.status = 'completed'
     }
 
+    this.updateWorkflowStatus(job.workflowId)
     this.notifyListeners()
   }
 
@@ -328,6 +385,96 @@ export class JobSimulator {
 
   private notifyListeners(): void {
     const jobs = this.getJobs()
-    this.listeners.forEach(listener => listener(jobs))
+    const workflows = this.getWorkflows()
+    this.listeners.forEach(listener => listener(jobs, workflows))
+  }
+
+  private updateWorkflowStatus(workflowId?: string): void {
+    if (!workflowId) return
+    
+    const workflow = this.workflows.get(workflowId)
+    if (!workflow) return
+    
+    // Update workflow jobs with current state
+    workflow.jobs = workflow.jobs.map(job => this.jobs.get(job.id) || job)
+    
+    // Calculate progress
+    workflow.progress = this.calculateWorkflowProgress(workflow)
+    
+    // Update status
+    const jobs = workflow.jobs
+    if (jobs.every(job => job.status === 'completed')) {
+      workflow.status = 'completed'
+      workflow.completedAt = Date.now()
+    } else if (jobs.some(job => job.status === 'failed')) {
+      workflow.status = 'failed'
+    } else if (jobs.some(job => job.status === 'cancelled')) {
+      workflow.status = 'cancelled'
+    } else if (jobs.some(job => job.status === 'running')) {
+      workflow.status = 'running'
+    } else {
+      workflow.status = 'pending'
+    }
+  }
+
+  private calculateWorkflowProgress(workflow: Workflow): number {
+    if (workflow.jobs.length === 0) return 0
+    
+    const totalProgress = workflow.jobs.reduce((sum, job) => {
+      if (job.status === 'completed') return sum + 100
+      if (job.status === 'running') return sum + job.progress
+      return sum
+    }, 0)
+    
+    return Math.round(totalProgress / workflow.jobs.length)
+  }
+
+  private cancelWorkflowDependents(jobId: string, workflowId: string): void {
+    const workflow = this.workflows.get(workflowId)
+    if (!workflow) return
+    
+    const job = this.jobs.get(jobId)
+    if (!job?.dependents) return
+    
+    // Cancel all dependent jobs
+    job.dependents.forEach(dependentId => {
+      const dependentJob = this.jobs.get(dependentId)
+      if (dependentJob && dependentJob.status === 'pending') {
+        dependentJob.status = 'cancelled'
+        dependentJob.endTime = Date.now()
+        this.clearJobInterval(dependentId)
+        
+        // Recursively cancel their dependents
+        this.cancelWorkflowDependents(dependentId, workflowId)
+      }
+    })
+  }
+
+  private retryWorkflowDependents(jobId: string, workflowId: string): void {
+    const workflow = this.workflows.get(workflowId)
+    if (!workflow) return
+    
+    const job = this.jobs.get(jobId)
+    if (!job?.dependents) return
+    
+    // Retry dependent jobs that were cancelled due to this job's failure
+    job.dependents.forEach(dependentId => {
+      const dependentJob = this.jobs.get(dependentId)
+      if (dependentJob && dependentJob.status === 'cancelled') {
+        dependentJob.status = 'pending'
+        dependentJob.progress = 0
+        dependentJob.error = undefined
+        dependentJob.startTime = undefined
+        dependentJob.endTime = undefined
+        
+        // Recursively retry their dependents
+        this.retryWorkflowDependents(dependentId, workflowId)
+      }
+    })
+  }
+
+  private handleWorkflowJobFailure(jobId: string, workflowId: string): void {
+    // When a job fails, cancel all its dependents
+    this.cancelWorkflowDependents(jobId, workflowId)
   }
 }

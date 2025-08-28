@@ -2,24 +2,25 @@
 
 ## Core Purpose & Success
 
-**Mission Statement**: Create a realistic background job processing simulator that demonstrates queue management, priority handling, and real-time monitoring capabilities.
+**Mission Statement**: Create a realistic background job processing simulator that demonstrates queue management, priority handling, workflow automation, and dependency chains for complex background processing scenarios.
 
 **Success Indicators**: 
-- Users can effectively add, monitor, and manage background jobs
-- Priority system provides clear visual feedback and queue ordering
-- Drag-and-drop reordering feels intuitive and responsive
-- Real-time updates maintain accurate state across all components
+- Users can effectively add, monitor, and manage individual background jobs and complex workflows
+- Dependency chains execute in correct order with proper failure handling
+- Workflow templates provide realistic automation scenarios
+- Visual dependency mapping helps users understand job relationships
+- Priority system and queue management work seamlessly with workflow jobs
 
-**Experience Qualities**: Professional, Responsive, Intuitive
+**Experience Qualities**: Professional, Intelligent, Systematic
 
 ## Project Classification & Approach
 
-**Complexity Level**: Light Application (multiple features with persistent state)
-**Primary User Activity**: Interacting (managing job queues, monitoring progress)
+**Complexity Level**: Complex Application (advanced functionality with workflows and dependencies)
+**Primary User Activity**: Creating and Managing (building workflows, monitoring complex processing chains)
 
 ## Essential Features
 
-### Job Management
+### Individual Job Management
 - **Job Templates**: Comprehensive library of realistic job templates across categories
 - **Template Categories**: Data Processing, File Operations, Communications, Media Processing, System Operations
 - **Behavioral Patterns**: Standard, Unstable, Slow-start, Burst, Memory-leak execution patterns
@@ -28,32 +29,33 @@
 - **Queue Control**: Visual queue with position indicators and priority-based ordering
 - **Job Actions**: Cancel, retry, and remove jobs with contextual availability
 
-### Job Template System
-- **Diverse Templates**: 15+ realistic job templates with unique characteristics
-- **Failure Simulation**: Template-specific failure rates and error messages
-- **Execution Behaviors**: Different progress patterns (standard, unstable, slow-start, burst, memory-leak)
-- **Visual Indicators**: Icons, descriptions, and behavior badges for each template
-- **Categorized Organization**: Templates grouped by functional area with tabbed interface
+### Workflow Management
+- **Workflow Templates**: Pre-built multi-step workflows for common business processes
+- **Dependency Chains**: Jobs that automatically trigger subsequent jobs based on success/failure
+- **Workflow Categories**: E-commerce order processing, content publishing, data analytics, user onboarding
+- **Visual Workflow Mapping**: Dependency graphs showing job relationships and execution flow
+- **Workflow Controls**: Cancel entire workflows, retry failed workflows, monitor overall progress
+- **Failure Handling**: Automatic cancellation of dependent jobs when parent jobs fail
 
-### Priority System
-- **Four Priority Levels**: Low, Normal, High, Urgent with distinct visual styling
-- **Queue Ordering**: Higher priority jobs automatically move ahead in queue
-- **Dynamic Priority Changes**: Modify job priority while in pending state
-- **Visual Indicators**: Color-coded badges and clear labeling for all priority levels
+### Dependency System
+- **Job Dependencies**: Define which jobs must complete before others can start
+- **Smart Queue Management**: Only start jobs whose dependencies are satisfied
+- **Failure Cascading**: Failed jobs automatically cancel their dependents
+- **Retry Logic**: Retrying failed jobs automatically retries cancelled dependents
+- **Dependency Visualization**: Clear visual representation of job relationships and execution levels
 
-### Queue Reordering
-- **Drag and Drop**: Intuitive drag-and-drop interface for manual job reordering
-- **Manual Controls**: Up/down arrow buttons for precise position adjustments
-- **Visual Feedback**: Clear drop zones and position indicators during reordering
-- **Smart Constraints**: Respect priority levels while allowing manual fine-tuning
+### Workflow Templates
+- **E-commerce Order Processing**: Payment validation → inventory update → invoice generation → confirmation email → shipping
+- **Content Publishing Pipeline**: Image processing → thumbnail generation → content validation → CDN publishing → search indexing → notifications
+- **Data Analytics Pipeline**: Data extraction → validation → transformation → report generation → dashboard updates → archival
+- **User Onboarding Flow**: Profile creation → permissions setup → avatar generation → welcome emails → sample data → follow-up scheduling
 
 ### Real-time Processing
-- **Concurrent Execution**: Process up to 3 jobs simultaneously
-- **Automatic Queue Management**: Jobs advance based on priority and position
-- **Status Tracking**: Comprehensive status system (pending, running, completed, failed, cancelled)
-- **Behavioral Simulation**: Different execution patterns affecting progress visualization
-- **Error Simulation**: Template and behavior-specific failure rates and error messages
-- **Dynamic Progress**: Behavior-influenced progress patterns (accelerating, burst, degrading)
+- **Concurrent Execution**: Process up to 3 jobs simultaneously with dependency awareness
+- **Intelligent Queue Management**: Jobs advance based on priority, position, and dependency satisfaction
+- **Status Tracking**: Comprehensive status system for individual jobs and workflows
+- **Workflow Progress**: Overall workflow progress calculation and status aggregation
+- **Dynamic Updates**: Real-time updates for all jobs and workflows with persistent state
 
 ## Design Direction
 
@@ -93,54 +95,57 @@
 **Readability Focus**: Optimized for scanning job lists and status information
 
 ### Visual Hierarchy & Layout
-**Attention Direction**: Running jobs prominently displayed, pending queue organized by priority
-**Grid System**: Responsive card layouts with consistent spacing
-**Content Density**: Balanced information display without overwhelming users
-**Queue Visualization**: Clear position indicators and priority badges
+**Attention Direction**: Workflows prominently displayed first, then individual running jobs, followed by pending queue
+**Grid System**: Responsive card layouts with workflow cards taking priority space
+**Content Density**: Balanced information display with expandable detail views
+**Workflow Visualization**: Dependency graphs and execution level displays
+**Queue Organization**: Clear separation between workflow jobs and individual jobs
 
 ### Animation & Interactions
-**Drag and Drop**: Smooth drag states with visual feedback and drop zones
-**Status Transitions**: Subtle animations for job state changes
-**Progress Indicators**: Smooth progress bar animations for running jobs
-**Priority Changes**: Gentle transitions when jobs reorder due to priority updates
+**Workflow Transitions**: Smooth animations showing job progression through dependency chains
+**Status Propagation**: Visual feedback when job completion triggers dependent jobs
+**Dependency Indicators**: Clear visual connections between related jobs
+**Expandable Interfaces**: Progressive disclosure for workflow details and dependency maps
 
 ### Component Design
-**Cards**: Clean job cards with consistent spacing and clear status indicators
-**Badges**: Color-coded priority and status badges with high contrast
-**Controls**: Accessible buttons for all job actions with clear iconography
-**Queue Interface**: Specialized pending jobs component with reordering capabilities
+**Workflow Cards**: Comprehensive workflow overview with progress, status, and expandable job lists
+**Dependency Visualizer**: Interactive component showing job relationships and execution levels
+**Enhanced Job Cards**: Support for dependency indicators and workflow context
+**Workflow Creation**: Template-based workflow builder with preview capabilities
 
 ## Implementation Highlights
 
-### State Management
-- Persistent job storage using useKV for session continuity
-- Real-time simulator with automatic queue processing
-- Optimistic UI updates with consistent state synchronization
+### Advanced State Management
+- Persistent job and workflow storage using useKV for session continuity
+- Real-time simulator with dependency-aware queue processing
+- Workflow status calculation and progress aggregation
+- Dependency cascade handling for failures and retries
 
-### Queue Logic
-- Priority-first sorting with manual position overrides
-- Automatic position updates when priorities change
-- Drag-and-drop with constraint validation
+### Dependency Engine
+- Dependency graph resolution for job execution ordering
+- Automatic job readiness detection based on dependency satisfaction
+- Failure propagation with dependent job cancellation
+- Retry logic that restores cancelled dependent jobs
 
-### User Experience
-- Contextual actions based on job status
-- Clear visual feedback for all interactions
-- Responsive design across device sizes
-- Keyboard accessibility for all controls
+### Workflow Architecture
+- Template-based workflow creation with step definitions
+- Dynamic job generation from workflow templates
+- Workflow-level operations (cancel, retry, remove)
+- Dual-mode display for individual jobs and workflow jobs
 
 ## Technical Architecture
 
-**Core Components**:
-- JobSimulator: Manages queue processing and job lifecycle
-- PendingJobsQueue: Specialized component for queue management
-- JobCard: Flexible job display with contextual actions
-- AddJobDialog: Job creation with priority selection
+**Enhanced Components**:
+- JobSimulator: Extended with workflow and dependency management
+- WorkflowCard: Comprehensive workflow display with dependency visualization
+- AddWorkflowDialog: Template-based workflow creation interface
+- WorkflowVisualizer: Interactive dependency graph component
+- Enhanced AddJobDialog: Individual job creation (excludes workflow templates)
 
-**Key Features**:
-- Comprehensive job template library with behavioral patterns
-- Real-time job processing simulation with dynamic progress patterns
-- Drag-and-drop queue reordering
-- Priority-based automatic sorting  
-- Template categorization and filtering
-- Behavior-specific progress visualization and error simulation
-- Persistent state across sessions
+**Advanced Features**:
+- Workflow template library with realistic multi-step processes
+- Dependency chain execution with failure handling
+- Visual dependency mapping and execution level organization
+- Workflow progress calculation and status aggregation
+- Intelligent queue management with dependency awareness
+- Separate persistence for individual jobs and workflows

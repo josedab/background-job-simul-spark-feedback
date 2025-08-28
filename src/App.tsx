@@ -5,16 +5,20 @@ import { QueueStats } from '@/components/QueueStats'
 import { JobCard } from '@/components/JobCard'
 import { PendingJobsQueue } from '@/components/PendingJobsQueue'
 import { AddJobDialog } from '@/components/AddJobDialog'
+import { AddWorkflowDialog } from '@/components/AddWorkflowDialog'
+import { WorkflowCard } from '@/components/WorkflowCard'
 import { JobSimulator } from '@/lib/job-simulator'
-import { Job, JobPriority } from '@/lib/job-utils'
-import { Trash2, RefreshCw } from '@phosphor-icons/react'
+import { Job, JobPriority, Workflow } from '@/lib/job-utils'
+import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
 
 // Create singleton simulator instance
 const simulator = new JobSimulator()
 
 function App() {
   const [jobs, setJobs] = useState<Job[]>([])
+  const [workflows, setWorkflows] = useState<Workflow[]>([])
   const [persistedJobs, setPersistedJobs] = useKV<Job[]>('background-jobs', [])
+  const [persistedWorkflows, setPersistedWorkflows] = useKV<Workflow[]>('background-workflows', [])
 
   useEffect(() => {
     // Load persisted jobs into simulator
@@ -44,24 +48,41 @@ function App() {
         }
         job.failureRate = defaultRates[job.type] || 0.1
       }
+      // Ensure dependency fields exist for backwards compatibility
+      if (!job.dependencies) job.dependencies = []
+      if (!job.dependents) job.dependents = []
+      if (!job.tags) job.tags = []
+      
       simulator.addJob(job)
     })
 
-    // Subscribe to simulator updates
-    const unsubscribe = simulator.subscribe((updatedJobs) => {
-      setJobs(updatedJobs)
-      // Persist jobs to storage
-      setPersistedJobs(updatedJobs)
+    // Load persisted workflows into simulator
+    persistedWorkflows.forEach(workflow => {
+      simulator.addWorkflow(workflow)
     })
 
-    // Initial jobs load
+    // Subscribe to simulator updates
+    const unsubscribe = simulator.subscribe((updatedJobs, updatedWorkflows) => {
+      setJobs(updatedJobs)
+      setWorkflows(updatedWorkflows)
+      // Persist jobs and workflows to storage
+      setPersistedJobs(updatedJobs)
+      setPersistedWorkflows(updatedWorkflows)
+    })
+
+    // Initial load
     setJobs(simulator.getJobs())
+    setWorkflows(simulator.getWorkflows())
 
     return unsubscribe
   }, [])
 
   const handleAddJob = (job: Job) => {
     simulator.addJob(job)
+  }
+
+  const handleAddWorkflow = (workflow: Workflow) => {
+    simulator.addWorkflow(workflow)
   }
 
   const handleCancelJob = (jobId: string) => {
@@ -88,9 +109,45 @@ function App() {
     simulator.updateJobPriority(jobId, priority)
   }
 
+  const handleRetryWorkflow = (workflowId: string) => {
+    const workflow = workflows.find(w => w.id === workflowId)
+    if (workflow) {
+      workflow.jobs.forEach(job => {
+        if (job.status === 'failed' || job.status === 'cancelled') {
+          simulator.retryJob(job.id)
+        }
+      })
+    }
+  }
+
+  const handleCancelWorkflow = (workflowId: string) => {
+    const workflow = workflows.find(w => w.id === workflowId)
+    if (workflow) {
+      workflow.jobs.forEach(job => {
+        if (job.status === 'pending' || job.status === 'running') {
+          simulator.cancelJob(job.id)
+        }
+      })
+    }
+  }
+
+  const handleRemoveWorkflow = (workflowId: string) => {
+    const workflow = workflows.find(w => w.id === workflowId)
+    if (workflow) {
+      workflow.jobs.forEach(job => {
+        simulator.removeJob(job.id)
+      })
+    }
+  }
+
   const pendingJobs = jobs.filter(job => job.status === 'pending')
   const runningJobs = jobs.filter(job => job.status === 'running')
   const completedJobs = jobs.filter(job => job.status === 'completed' || job.status === 'failed' || job.status === 'cancelled')
+  
+  // Filter out workflow jobs from individual job displays
+  const individualPendingJobs = pendingJobs.filter(job => !job.workflowId)
+  const individualRunningJobs = runningJobs.filter(job => !job.workflowId)
+  const individualCompletedJobs = completedJobs.filter(job => !job.workflowId)
 
   return (
     <div className="min-h-screen bg-background">
@@ -102,6 +159,7 @@ function App() {
           </div>
           <div className="flex items-center gap-3">
             <AddJobDialog onAddJob={handleAddJob} />
+            <AddWorkflowDialog onAddWorkflow={handleAddWorkflow} />
             {completedJobs.length > 0 && (
               <Button variant="outline" onClick={handleClearCompleted}>
                 <Trash2 className="h-4 w-4 mr-2" />
@@ -114,15 +172,38 @@ function App() {
         <QueueStats jobs={jobs} />
 
         <div className="space-y-6">
-          {runningJobs.length > 0 && (
+          {/* Active Workflows */}
+          {workflows.length > 0 && (
+            <div>
+              <div className="flex items-center gap-2 mb-4">
+                <WorkflowIcon className="h-5 w-5 text-primary" />
+                <h2 className="text-xl font-semibold">Workflows</h2>
+                <span className="text-sm text-muted-foreground">({workflows.length})</span>
+              </div>
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                {workflows.map(workflow => (
+                  <WorkflowCard
+                    key={workflow.id}
+                    workflow={workflow}
+                    onRetryWorkflow={handleRetryWorkflow}
+                    onCancelWorkflow={handleCancelWorkflow}
+                    onRemoveWorkflow={handleRemoveWorkflow}
+                  />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Individual Running Jobs */}
+          {individualRunningJobs.length > 0 && (
             <div>
               <div className="flex items-center gap-2 mb-4">
                 <RefreshCw className="h-5 w-5 text-info animate-spin" />
                 <h2 className="text-xl font-semibold">Running Jobs</h2>
-                <span className="text-sm text-muted-foreground">({runningJobs.length})</span>
+                <span className="text-sm text-muted-foreground">({individualRunningJobs.length})</span>
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {runningJobs.map(job => (
+                {individualRunningJobs.map(job => (
                   <JobCard
                     key={job.id}
                     job={job}
@@ -135,9 +216,10 @@ function App() {
             </div>
           )}
 
-          {pendingJobs.length > 0 && (
+          {/* Individual Pending Jobs */}
+          {individualPendingJobs.length > 0 && (
             <PendingJobsQueue
-              jobs={pendingJobs}
+              jobs={individualPendingJobs}
               onCancel={handleCancelJob}
               onRetry={handleRetryJob}
               onRemove={handleRemoveJob}
@@ -146,13 +228,14 @@ function App() {
             />
           )}
 
-          {completedJobs.length > 0 && (
+          {/* Individual Completed Jobs */}
+          {individualCompletedJobs.length > 0 && (
             <div>
               <h2 className="text-xl font-semibold mb-4">
-                Completed Jobs ({completedJobs.length})
+                Completed Jobs ({individualCompletedJobs.length})
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {completedJobs.map(job => (
+                {individualCompletedJobs.map(job => (
                   <JobCard
                     key={job.id}
                     job={job}
@@ -165,12 +248,15 @@ function App() {
             </div>
           )}
 
-          {jobs.length === 0 && (
+          {jobs.length === 0 && workflows.length === 0 && (
             <div className="text-center py-12">
               <div className="space-y-3">
-                <h3 className="text-lg font-medium">No jobs in queue</h3>
-                <p className="text-muted-foreground">Add your first background job to get started</p>
-                <AddJobDialog onAddJob={handleAddJob} />
+                <h3 className="text-lg font-medium">No jobs or workflows in queue</h3>
+                <p className="text-muted-foreground">Add your first background job or workflow to get started</p>
+                <div className="flex justify-center gap-3">
+                  <AddJobDialog onAddJob={handleAddJob} />
+                  <AddWorkflowDialog onAddWorkflow={handleAddWorkflow} />
+                </div>
               </div>
             </div>
           )}

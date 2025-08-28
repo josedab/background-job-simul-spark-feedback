@@ -135,7 +135,7 @@ export function AddJobDialog({ onAddJob }: AddJobDialogProps) {
               {categories.map((category) => (
                 <TabsContent key={category} value={category} className="mt-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {JOB_TEMPLATES.filter(t => t.category === category).map((template) => (
+                    {JOB_TEMPLATES.filter(t => t.category === category && !t.isWorkflowTemplate).map((template) => (
                       <Card 
                         key={template.name} 
                         className="cursor-pointer transition-all hover:bg-muted/50 hover:shadow-md"
@@ -201,7 +201,7 @@ export function AddJobDialog({ onAddJob }: AddJobDialogProps) {
                         <div className="px-2 py-1.5 text-sm font-medium text-muted-foreground">
                           {category}
                         </div>
-                        {JOB_TEMPLATES.filter(t => t.category === category).map((template) => (
+                        {JOB_TEMPLATES.filter(t => t.category === category && !t.isWorkflowTemplate).map((template) => (
                           <SelectItem key={template.name} value={template.name}>
                             <div className="flex items-center gap-2">
                               {getTemplateIcon(template.icon)}
