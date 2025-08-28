@@ -9,6 +9,7 @@ import { AddWorkflowDialog } from '@/components/AddWorkflowDialog'
 import { WorkflowCard } from '@/components/WorkflowCard'
 import { DependencyManager } from '@/components/DependencyManager'
 import { DependencyGraph } from '@/components/DependencyGraph'
+import { DependencyAnalytics } from '@/components/DependencyAnalytics'
 import { JobSimulator } from '@/lib/job-simulator'
 import { Job, JobPriority, Workflow } from '@/lib/job-utils'
 import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
@@ -181,6 +182,11 @@ function App() {
         {/* Dependency Graph - Show if there are jobs with dependencies */}
         {jobs.some(job => !job.workflowId && (job.dependencies?.length || job.dependents?.length)) && (
           <DependencyGraph jobs={jobs} />
+        )}
+
+        {/* Dependency Analytics - Show if there are multiple jobs */}
+        {jobs.length > 1 && (
+          <DependencyAnalytics jobs={jobs} />
         )}
 
         <div className="space-y-6">

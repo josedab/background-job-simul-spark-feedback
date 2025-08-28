@@ -38,6 +38,15 @@
 - **Workflow Controls**: Cancel entire workflows, retry failed workflows, monitor overall progress
 - **Failure Handling**: Automatic cancellation of dependent jobs when parent jobs fail
 
+### Dependency Analytics
+- **Execution Efficiency Analysis**: Comprehensive metrics analyzing job processing efficiency and bottleneck identification
+- **Critical Path Detection**: Automatic identification of the longest dependency chain affecting overall completion time
+- **Bottleneck Analysis**: Detection and analysis of jobs that block multiple dependent jobs
+- **Parallelism Scoring**: Assessment of how well jobs can be executed in parallel
+- **Wait Time Analysis**: Measurement of dependency-induced delays and idle times
+- **Network Complexity Metrics**: Analysis of dependency network depth and complexity
+- **Optimization Recommendations**: Intelligent suggestions for improving workflow efficiency
+- **Real-time Performance Tracking**: Live monitoring of execution patterns and efficiency scores
 ### Dependency System
 - **Individual Job Dependencies**: Create custom dependency chains between any individual jobs
 - **Dependency Manager**: Visual interface for adding and removing job dependencies with validation
@@ -143,6 +152,7 @@
 - JobSimulator: Extended with workflow and individual job dependency management
 - DependencyManager: Visual interface for creating custom dependency chains
 - DependencyGraph: Interactive SVG visualization of job relationships and execution levels
+- DependencyAnalytics: Comprehensive analytics dashboard for execution efficiency and bottleneck analysis
 - WorkflowCard: Comprehensive workflow display with dependency visualization
 - AddWorkflowDialog: Template-based workflow creation interface
 - Enhanced JobCard: Displays dependency and dependent job information
@@ -153,6 +163,8 @@
 - Custom dependency chain creation between individual jobs
 - Dependency validation with circular dependency prevention
 - Visual dependency mapping and execution level organization
+- Dependency analytics with efficiency scoring and bottleneck detection
+- Critical path analysis and optimization recommendations
 - Workflow progress calculation and status aggregation
 - Intelligent queue management with dependency awareness
 - Interactive dependency graph visualization
