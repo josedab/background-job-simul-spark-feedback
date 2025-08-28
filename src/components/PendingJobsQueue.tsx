@@ -6,6 +6,7 @@ import { List, ArrowsVertical } from '@phosphor-icons/react'
 
 interface PendingJobsQueueProps {
   jobs: Job[]
+  allJobs?: Job[]
   onCancel: (jobId: string) => void
   onRetry: (jobId: string) => void
   onRemove: (jobId: string) => void
@@ -15,6 +16,7 @@ interface PendingJobsQueueProps {
 
 export function PendingJobsQueue({
   jobs,
+  allJobs = [],
   onCancel,
   onRetry,
   onRemove,
@@ -103,6 +105,7 @@ export function PendingJobsQueue({
                 onPriorityChange={onPriorityChange}
                 canMoveUp={index > 0}
                 canMoveDown={index < jobs.length - 1}
+                allJobs={allJobs}
               />
               
               {dropTarget === index && (

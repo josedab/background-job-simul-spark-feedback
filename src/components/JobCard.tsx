@@ -23,7 +23,9 @@ import {
   RotateCcw,
   Trash2,
   CaretUp,
-  CaretDown
+  CaretDown,
+  ArrowRight,
+  GitBranch
 } from '@phosphor-icons/react'
 
 interface JobCardProps {
@@ -35,6 +37,7 @@ interface JobCardProps {
   onPriorityChange?: (jobId: string, priority: JobPriority) => void
   canMoveUp?: boolean
   canMoveDown?: boolean
+  allJobs?: Job[] // To resolve dependency names
 }
 
 export function JobCard({ 
@@ -45,7 +48,8 @@ export function JobCard({
   onReorder,
   onPriorityChange,
   canMoveUp,
-  canMoveDown 
+  canMoveDown,
+  allJobs = []
 }: JobCardProps) {
   const getStatusIcon = () => {
     switch (job.status) {
@@ -70,6 +74,25 @@ export function JobCard({
   const canChangePriority = job.status === 'pending' && onPriorityChange
 
   const priorities: JobPriority[] = ['low', 'normal', 'high', 'urgent']
+
+  const getDependencyInfo = () => {
+    const dependencies = job.dependencies || []
+    const dependents = job.dependents || []
+    
+    const getJobName = (jobId: string) => {
+      const foundJob = allJobs.find(j => j.id === jobId)
+      return foundJob?.name || jobId.substring(0, 8) + '...'
+    }
+    
+    const getJobStatus = (jobId: string) => {
+      const foundJob = allJobs.find(j => j.id === jobId)
+      return foundJob?.status || 'unknown'
+    }
+    
+    return { dependencies, dependents, getJobName, getJobStatus }
+  }
+
+  const { dependencies, dependents, getJobName, getJobStatus } = getDependencyInfo()
 
   return (
     <Card className="transition-all duration-200 hover:shadow-md">
@@ -165,6 +188,81 @@ export function JobCard({
               <span>{job.progress.toFixed(0)}%</span>
             </div>
             <Progress value={job.progress} className="h-2" />
+          </div>
+        )}
+
+        {/* Dependencies Section */}
+        {(dependencies.length > 0 || dependents.length > 0) && (
+          <div className="space-y-3 pt-2 border-t">
+            {dependencies.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <GitBranch className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Dependencies ({dependencies.length})
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  {dependencies.slice(0, 3).map(depId => {
+                    const status = getJobStatus(depId)
+                    return (
+                      <div key={depId} className="flex items-center gap-2 text-xs">
+                        <div className={`w-2 h-2 rounded-full ${
+                          status === 'completed' ? 'bg-success' :
+                          status === 'running' ? 'bg-info' :
+                          status === 'failed' ? 'bg-destructive' :
+                          status === 'cancelled' ? 'bg-warning' :
+                          'bg-muted'
+                        }`} />
+                        <span className="truncate text-muted-foreground">
+                          {getJobName(depId)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                  {dependencies.length > 3 && (
+                    <div className="text-xs text-muted-foreground">
+                      +{dependencies.length - 3} more
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+            
+            {dependents.length > 0 && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2">
+                  <ArrowRight className="h-3 w-3 text-muted-foreground" />
+                  <span className="text-xs font-medium text-muted-foreground">
+                    Dependents ({dependents.length})
+                  </span>
+                </div>
+                <div className="space-y-1">
+                  {dependents.slice(0, 3).map(depId => {
+                    const status = getJobStatus(depId)
+                    return (
+                      <div key={depId} className="flex items-center gap-2 text-xs">
+                        <div className={`w-2 h-2 rounded-full ${
+                          status === 'completed' ? 'bg-success' :
+                          status === 'running' ? 'bg-info' :
+                          status === 'failed' ? 'bg-destructive' :
+                          status === 'cancelled' ? 'bg-warning' :
+                          'bg-muted'
+                        }`} />
+                        <span className="truncate text-muted-foreground">
+                          {getJobName(depId)}
+                        </span>
+                      </div>
+                    )
+                  })}
+                  {dependents.length > 3 && (
+                    <div className="text-xs text-muted-foreground">
+                      +{dependents.length - 3} more
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

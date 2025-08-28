@@ -2,14 +2,15 @@
 
 ## Core Purpose & Success
 
-**Mission Statement**: Create a realistic background job processing simulator that demonstrates queue management, priority handling, workflow automation, and dependency chains for complex background processing scenarios.
+**Mission Statement**: Create a realistic background job processing simulator that demonstrates queue management, priority handling, workflow automation, and custom dependency chains for complex background processing scenarios.
 
 **Success Indicators**: 
 - Users can effectively add, monitor, and manage individual background jobs and complex workflows
-- Dependency chains execute in correct order with proper failure handling
+- Custom dependency chains execute in correct order with proper failure handling
 - Workflow templates provide realistic automation scenarios
 - Visual dependency mapping helps users understand job relationships
-- Priority system and queue management work seamlessly with workflow jobs
+- Priority system and queue management work seamlessly with workflow and dependency jobs
+- Individual job dependency management provides flexible execution control
 
 **Experience Qualities**: Professional, Intelligent, Systematic
 
@@ -38,11 +39,14 @@
 - **Failure Handling**: Automatic cancellation of dependent jobs when parent jobs fail
 
 ### Dependency System
-- **Job Dependencies**: Define which jobs must complete before others can start
+- **Individual Job Dependencies**: Create custom dependency chains between any individual jobs
+- **Dependency Manager**: Visual interface for adding and removing job dependencies with validation
 - **Smart Queue Management**: Only start jobs whose dependencies are satisfied
+- **Circular Dependency Prevention**: Validation system prevents invalid dependency cycles
 - **Failure Cascading**: Failed jobs automatically cancel their dependents
 - **Retry Logic**: Retrying failed jobs automatically retries cancelled dependents
-- **Dependency Visualization**: Clear visual representation of job relationships and execution levels
+- **Dependency Visualization**: Interactive dependency graph showing execution levels and relationships
+- **Job Card Dependencies**: Visual indicators of dependencies and dependents in job cards
 
 ### Workflow Templates
 - **E-commerce Order Processing**: Payment validation → inventory update → invoice generation → confirmation email → shipping
@@ -136,16 +140,21 @@
 ## Technical Architecture
 
 **Enhanced Components**:
-- JobSimulator: Extended with workflow and dependency management
+- JobSimulator: Extended with workflow and individual job dependency management
+- DependencyManager: Visual interface for creating custom dependency chains
+- DependencyGraph: Interactive SVG visualization of job relationships and execution levels
 - WorkflowCard: Comprehensive workflow display with dependency visualization
 - AddWorkflowDialog: Template-based workflow creation interface
-- WorkflowVisualizer: Interactive dependency graph component
+- Enhanced JobCard: Displays dependency and dependent job information
 - Enhanced AddJobDialog: Individual job creation (excludes workflow templates)
 
 **Advanced Features**:
 - Workflow template library with realistic multi-step processes
-- Dependency chain execution with failure handling
+- Custom dependency chain creation between individual jobs
+- Dependency validation with circular dependency prevention
 - Visual dependency mapping and execution level organization
 - Workflow progress calculation and status aggregation
 - Intelligent queue management with dependency awareness
+- Interactive dependency graph visualization
+- Enhanced job cards with dependency relationship display
 - Separate persistence for individual jobs and workflows

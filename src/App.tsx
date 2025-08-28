@@ -7,6 +7,8 @@ import { PendingJobsQueue } from '@/components/PendingJobsQueue'
 import { AddJobDialog } from '@/components/AddJobDialog'
 import { AddWorkflowDialog } from '@/components/AddWorkflowDialog'
 import { WorkflowCard } from '@/components/WorkflowCard'
+import { DependencyManager } from '@/components/DependencyManager'
+import { DependencyGraph } from '@/components/DependencyGraph'
 import { JobSimulator } from '@/lib/job-simulator'
 import { Job, JobPriority, Workflow } from '@/lib/job-utils'
 import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
@@ -109,6 +111,10 @@ function App() {
     simulator.updateJobPriority(jobId, priority)
   }
 
+  const handleUpdateDependencies = (jobId: string, dependencies: string[], dependents: string[]) => {
+    simulator.updateJobDependencies(jobId, dependencies, dependents)
+  }
+
   const handleRetryWorkflow = (workflowId: string) => {
     const workflow = workflows.find(w => w.id === workflowId)
     if (workflow) {
@@ -160,6 +166,7 @@ function App() {
           <div className="flex items-center gap-3">
             <AddJobDialog onAddJob={handleAddJob} />
             <AddWorkflowDialog onAddWorkflow={handleAddWorkflow} />
+            <DependencyManager jobs={jobs} onUpdateDependencies={handleUpdateDependencies} />
             {completedJobs.length > 0 && (
               <Button variant="outline" onClick={handleClearCompleted}>
                 <Trash2 className="h-4 w-4 mr-2" />
@@ -170,6 +177,11 @@ function App() {
         </div>
 
         <QueueStats jobs={jobs} />
+
+        {/* Dependency Graph - Show if there are jobs with dependencies */}
+        {jobs.some(job => !job.workflowId && (job.dependencies?.length || job.dependents?.length)) && (
+          <DependencyGraph jobs={jobs} />
+        )}
 
         <div className="space-y-6">
           {/* Active Workflows */}
@@ -210,6 +222,7 @@ function App() {
                     onCancel={handleCancelJob}
                     onRetry={handleRetryJob}
                     onRemove={handleRemoveJob}
+                    allJobs={jobs}
                   />
                 ))}
               </div>
@@ -220,6 +233,7 @@ function App() {
           {individualPendingJobs.length > 0 && (
             <PendingJobsQueue
               jobs={individualPendingJobs}
+              allJobs={jobs}
               onCancel={handleCancelJob}
               onRetry={handleRetryJob}
               onRemove={handleRemoveJob}
@@ -242,6 +256,7 @@ function App() {
                     onCancel={handleCancelJob}
                     onRetry={handleRetryJob}
                     onRemove={handleRemoveJob}
+                    allJobs={jobs}
                   />
                 ))}
               </div>

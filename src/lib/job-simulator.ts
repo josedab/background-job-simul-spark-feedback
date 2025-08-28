@@ -100,6 +100,87 @@ export class JobSimulator {
     this.notifyListeners()
   }
 
+  updateJobDependencies(jobId: string, dependencies: string[], dependents: string[]): void {
+    const job = this.jobs.get(jobId)
+    if (!job) return
+
+    // Update the job's dependencies and dependents
+    job.dependencies = [...dependencies]
+    job.dependents = [...dependents]
+
+    // If the job is currently running and now has incomplete dependencies, it should be stopped
+    if (job.status === 'running') {
+      const hasIncompleteDependencies = dependencies.some(depId => {
+        const depJob = this.jobs.get(depId)
+        return depJob?.status !== 'completed'
+      })
+
+      if (hasIncompleteDependencies) {
+        job.status = 'pending'
+        job.progress = 0
+        job.startTime = undefined
+        this.clearJobInterval(jobId)
+      }
+    }
+
+    this.updateQueuePositions()
+    this.notifyListeners()
+  }
+
+  validateDependencyChain(jobId: string, newDependencies: string[]): { isValid: boolean; errors: string[] } {
+    const errors: string[] = []
+    
+    // Check for circular dependencies
+    const checkCircular = (currentId: string, visited: Set<string>, path: string[]): boolean => {
+      if (visited.has(currentId)) {
+        const cycleStart = path.indexOf(currentId)
+        if (cycleStart !== -1) {
+          const cycle = path.slice(cycleStart).concat([currentId])
+          const cycleNames = cycle.map(id => {
+            const job = this.jobs.get(id)
+            return job?.name || id
+          })
+          errors.push(`Circular dependency detected: ${cycleNames.join(' → ')}`)
+        }
+        return true
+      }
+      
+      visited.add(currentId)
+      path.push(currentId)
+      
+      const job = this.jobs.get(currentId)
+      if (!job) return false
+      
+      // Use new dependencies if we're checking the target job
+      const dependencies = currentId === jobId ? newDependencies : (job.dependencies || [])
+      
+      for (const depId of dependencies) {
+        if (checkCircular(depId, new Set(visited), [...path])) {
+          return true
+        }
+      }
+      
+      return false
+    }
+    
+    // Check if all dependency jobs exist
+    newDependencies.forEach(depId => {
+      const depJob = this.jobs.get(depId)
+      if (!depJob) {
+        errors.push(`Dependency job not found: ${depId}`)
+      } else if (depJob.workflowId) {
+        errors.push(`Cannot depend on workflow job: ${depJob.name}`)
+      }
+    })
+    
+    // Check for circular dependencies
+    if (errors.length === 0) {
+      checkCircular(jobId, new Set(), [])
+    }
+    
+    return { isValid: errors.length === 0, errors }
+  }
+
   cancelJob(jobId: string): void {
     const job = this.jobs.get(jobId)
     if (job && (job.status === 'pending' || job.status === 'running')) {
