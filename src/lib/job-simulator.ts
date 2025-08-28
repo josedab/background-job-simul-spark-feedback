@@ -15,6 +15,8 @@ export class JobSimulator {
     if (!job.dependencies) job.dependencies = []
     if (!job.dependents) job.dependents = []
     if (!job.tags) job.tags = []
+    if (!job.queuedTime) job.queuedTime = Date.now()
+    if (job.retryCount === undefined) job.retryCount = 0
     
     this.jobs.set(job.id, { ...job })
     this.updateQueuePositions()
@@ -206,6 +208,9 @@ export class JobSimulator {
       job.error = undefined
       job.startTime = undefined
       job.endTime = undefined
+      job.executionTime = undefined
+      job.retryCount = (job.retryCount || 0) + 1
+      job.queuedTime = Date.now()
       
       // If part of a workflow, retry dependent jobs that were cancelled due to this failure
       if (job.workflowId) {
@@ -348,6 +353,11 @@ export class JobSimulator {
     this.clearJobInterval(job.id)
     job.endTime = Date.now()
     job.progress = 100
+    
+    // Calculate actual execution time
+    if (job.startTime && job.endTime) {
+      job.executionTime = job.endTime - job.startTime
+    }
 
     // Use job-specific failure rate or fall back to type-based rate
     const failureRate = job.failureRate ?? this.getFailureRate(job.type)

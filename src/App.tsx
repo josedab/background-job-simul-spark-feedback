@@ -11,6 +11,8 @@ import { DependencyManager } from '@/components/DependencyManager'
 import { DependencyGraph } from '@/components/DependencyGraph'
 import { DependencyAnalytics } from '@/components/DependencyAnalytics'
 import { OptimizationRecommendations } from '@/components/OptimizationRecommendations'
+import { PerformanceTrends } from '@/components/PerformanceTrends'
+import { PerformanceDemo } from '@/components/PerformanceDemo'
 import { JobSimulator } from '@/lib/job-simulator'
 import { Job, JobPriority, Workflow } from '@/lib/job-utils'
 import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
@@ -56,6 +58,16 @@ function App() {
       if (!job.dependencies) job.dependencies = []
       if (!job.dependents) job.dependents = []
       if (!job.tags) job.tags = []
+      // Ensure executionTime and queuedTime and retryCount exist for backwards compatibility
+      if (job.executionTime === undefined && job.startTime && job.endTime) {
+        job.executionTime = job.endTime - job.startTime
+      }
+      if (!job.queuedTime) {
+        job.queuedTime = Date.now() - (job.duration || 0) // Estimate
+      }
+      if (job.retryCount === undefined) {
+        job.retryCount = 0
+      }
       
       simulator.addJob(job)
     })
@@ -190,6 +202,11 @@ function App() {
           <DependencyAnalytics jobs={jobs} />
         )}
 
+        {/* Performance Trends - Show if there are completed jobs */}
+        {jobs.some(job => job.status === 'completed' || job.status === 'failed') && (
+          <PerformanceTrends jobs={jobs} />
+        )}
+
         {/* Optimization Recommendations - Show if there are jobs to analyze */}
         {jobs.length > 0 && (
           <OptimizationRecommendations jobs={jobs} />
@@ -277,12 +294,19 @@ function App() {
 
           {jobs.length === 0 && workflows.length === 0 && (
             <div className="text-center py-12">
-              <div className="space-y-3">
-                <h3 className="text-lg font-medium">No jobs or workflows in queue</h3>
-                <p className="text-muted-foreground">Add your first background job or workflow to get started</p>
-                <div className="flex justify-center gap-3">
-                  <AddJobDialog onAddJob={handleAddJob} />
-                  <AddWorkflowDialog onAddWorkflow={handleAddWorkflow} />
+              <div className="space-y-6">
+                <div className="space-y-3">
+                  <h3 className="text-lg font-medium">No jobs or workflows in queue</h3>
+                  <p className="text-muted-foreground">Add your first background job or workflow to get started</p>
+                  <div className="flex justify-center gap-3">
+                    <AddJobDialog onAddJob={handleAddJob} />
+                    <AddWorkflowDialog onAddWorkflow={handleAddWorkflow} />
+                  </div>
+                </div>
+                
+                {/* Demo Tools */}
+                <div className="max-w-lg mx-auto">
+                  <PerformanceDemo onAddJob={handleAddJob} />
                 </div>
               </div>
             </div>

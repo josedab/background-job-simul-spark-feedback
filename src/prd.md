@@ -38,6 +38,18 @@
 - **Workflow Controls**: Cancel entire workflows, retry failed workflows, monitor overall progress
 - **Failure Handling**: Automatic cancellation of dependent jobs when parent jobs fail
 
+### Performance Trend Analysis
+- **Real-time Metrics Tracking**: Continuous monitoring of job processing performance over configurable time windows
+- **Key Performance Indicators**: Throughput (jobs/hour), average execution time, failure rate, queue time, and peak concurrency
+- **Trend Visualization**: Mini-charts showing performance trends with up/down indicators and percentage changes
+- **Time Window Selection**: Configurable analysis periods (1 hour, 6 hours, 24 hours, 7 days)
+- **Historical Data Storage**: Persistent storage of performance metrics for long-term trend analysis
+- **Performance Status Indicators**: Health status badges showing system performance (good, warning, critical)
+- **Job Distribution Analysis**: Breakdown of completed vs failed jobs with success rate calculations
+- **Performance Insights**: Automated detection of best performance periods and peak concurrency levels
+- **Historical Data Management**: Options to clear historical data and manage storage
+- **Execution Time Tracking**: Accurate measurement of actual job execution times vs estimated durations
+
 ### Dependency Analytics
 - **Execution Efficiency Analysis**: Comprehensive metrics analyzing job processing efficiency and bottleneck identification
 - **Critical Path Detection**: Automatic identification of the longest dependency chain affecting overall completion time

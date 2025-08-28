@@ -11,6 +11,9 @@ export interface Job {
   queuePosition?: number
   startTime?: number
   endTime?: number
+  executionTime?: number // Actual time taken to complete (endTime - startTime)
+  queuedTime?: number // Time job was added to queue
+  retryCount?: number // Number of times job has been retried
   error?: string
   type: 'data-processing' | 'file-upload' | 'email-batch' | 'image-resize' | 'backup' | 'custom'
   behavior?: JobBehavior
@@ -493,7 +496,9 @@ export function createJob(template: JobTemplate, customName?: string, priority: 
     failureRate: template.failureRate,
     dependencies: [],
     dependents: [],
-    tags: []
+    tags: [],
+    queuedTime: Date.now(),
+    retryCount: 0
   }
 }
 
@@ -525,7 +530,9 @@ export function createWorkflowFromTemplate(template: JobTemplate, customName?: s
       isWorkflowRoot: index === 0 && (!step.dependencies || step.dependencies.length === 0),
       dependencies: [],
       dependents: [],
-      tags: ['workflow', template.name.toLowerCase().replace(/\s+/g, '-')]
+      tags: ['workflow', template.name.toLowerCase().replace(/\s+/g, '-')],
+      queuedTime: Date.now(),
+      retryCount: 0
     }
     jobs.push(job)
   })
