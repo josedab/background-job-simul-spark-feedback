@@ -28,6 +28,22 @@ function App() {
       if (!job.priority) {
         job.priority = 'normal'
       }
+      // Ensure behavior and failureRate exist for backwards compatibility
+      if (!job.behavior) {
+        job.behavior = 'standard'
+      }
+      if (job.failureRate === undefined) {
+        // Set default failure rate based on job type
+        const defaultRates = {
+          'data-processing': 0.1,
+          'file-upload': 0.15,
+          'email-batch': 0.05,
+          'image-resize': 0.08,
+          'backup': 0.02,
+          'custom': 0.1
+        }
+        job.failureRate = defaultRates[job.type] || 0.1
+      }
       simulator.addJob(job)
     })
 

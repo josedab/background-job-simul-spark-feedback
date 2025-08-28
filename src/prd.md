@@ -20,10 +20,20 @@
 ## Essential Features
 
 ### Job Management
+- **Job Templates**: Comprehensive library of realistic job templates across categories
+- **Template Categories**: Data Processing, File Operations, Communications, Media Processing, System Operations
+- **Behavioral Patterns**: Standard, Unstable, Slow-start, Burst, Memory-leak execution patterns
 - **Add Jobs**: Quick templates and custom job creation with priority selection
-- **Monitor Progress**: Real-time progress bars and status updates for running jobs
+- **Monitor Progress**: Real-time progress bars with behavior-influenced patterns
 - **Queue Control**: Visual queue with position indicators and priority-based ordering
 - **Job Actions**: Cancel, retry, and remove jobs with contextual availability
+
+### Job Template System
+- **Diverse Templates**: 15+ realistic job templates with unique characteristics
+- **Failure Simulation**: Template-specific failure rates and error messages
+- **Execution Behaviors**: Different progress patterns (standard, unstable, slow-start, burst, memory-leak)
+- **Visual Indicators**: Icons, descriptions, and behavior badges for each template
+- **Categorized Organization**: Templates grouped by functional area with tabbed interface
 
 ### Priority System
 - **Four Priority Levels**: Low, Normal, High, Urgent with distinct visual styling
@@ -41,7 +51,9 @@
 - **Concurrent Execution**: Process up to 3 jobs simultaneously
 - **Automatic Queue Management**: Jobs advance based on priority and position
 - **Status Tracking**: Comprehensive status system (pending, running, completed, failed, cancelled)
-- **Error Simulation**: Realistic failure rates and error messages by job type
+- **Behavioral Simulation**: Different execution patterns affecting progress visualization
+- **Error Simulation**: Template and behavior-specific failure rates and error messages
+- **Dynamic Progress**: Behavior-influenced progress patterns (accelerating, burst, degrading)
 
 ## Design Direction
 
@@ -60,6 +72,13 @@
 - Warning orange (oklch(0.75 0.12 80)) for high priority and cancelled jobs  
 - Info blue (oklch(0.65 0.12 220)) for running jobs
 - Destructive red (oklch(0.65 0.2 25)) for failed jobs and urgent priority
+
+**Behavior Color System**:
+- Standard: Muted gray for normal execution patterns
+- Unstable: Red indicating high failure potential
+- Slow-start: Orange for delayed initialization
+- Burst: Blue for rapid processing cycles
+- Memory-leak: Accent for progressive degradation
 
 **Priority Color System**:
 - Low: Muted gray indicating lower importance
@@ -118,7 +137,10 @@
 - AddJobDialog: Job creation with priority selection
 
 **Key Features**:
-- Real-time job processing simulation
+- Comprehensive job template library with behavioral patterns
+- Real-time job processing simulation with dynamic progress patterns
 - Drag-and-drop queue reordering
-- Priority-based automatic sorting
+- Priority-based automatic sorting  
+- Template categorization and filtering
+- Behavior-specific progress visualization and error simulation
 - Persistent state across sessions

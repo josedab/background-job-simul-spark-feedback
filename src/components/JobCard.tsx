@@ -3,7 +3,16 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Job, getStatusColor, formatDuration, JobPriority, getPriorityColor, getPriorityLabel } from '@/lib/job-utils'
+import { 
+  Job, 
+  getStatusColor, 
+  formatDuration, 
+  JobPriority, 
+  getPriorityColor, 
+  getPriorityLabel,
+  getBehaviorColor,
+  getBehaviorLabel
+} from '@/lib/job-utils'
 import { 
   Clock, 
   Play, 
@@ -72,10 +81,20 @@ export function JobCard({
               <Badge className={getPriorityColor(job.priority)}>
                 {getPriorityLabel(job.priority)}
               </Badge>
+              {job.behavior && (
+                <Badge variant="outline" className={getBehaviorColor(job.behavior)}>
+                  {getBehaviorLabel(job.behavior)}
+                </Badge>
+              )}
             </div>
             <p className="text-sm text-muted-foreground font-mono">{job.id}</p>
             {job.status === 'pending' && typeof job.queuePosition === 'number' && (
               <p className="text-xs text-muted-foreground">Queue position: {job.queuePosition + 1}</p>
+            )}
+            {job.failureRate && (
+              <p className="text-xs text-destructive">
+                Failure rate: {(job.failureRate * 100).toFixed(0)}%
+              </p>
             )}
           </div>
           <div className="flex items-center gap-2">

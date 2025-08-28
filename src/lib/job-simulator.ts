@@ -165,7 +165,7 @@ export class JobSimulator {
       }
 
       const elapsed = Date.now() - (job.startTime || 0)
-      job.progress = Math.min((elapsed / job.duration) * 100, 100)
+      job.progress = this.calculateProgress(job, elapsed)
 
       if (job.progress >= 100) {
         this.completeJob(job)
@@ -178,18 +178,57 @@ export class JobSimulator {
     this.notifyListeners()
   }
 
+  private calculateProgress(job: Job, elapsed: number): number {
+    const baseProgress = Math.min((elapsed / job.duration) * 100, 100)
+    
+    switch (job.behavior) {
+      case 'slow-start':
+        // Slow start - progress accelerates over time
+        const normalizedTime = elapsed / job.duration
+        const acceleratedProgress = Math.pow(normalizedTime, 0.5) * 100
+        return Math.min(acceleratedProgress, 100)
+        
+      case 'burst':
+        // Burst pattern - fast progress with brief pauses
+        const burstCycle = Math.floor(elapsed / 2000) % 2
+        if (burstCycle === 0) {
+          return Math.min(baseProgress * 1.5, 100)
+        } else {
+          return Math.min(baseProgress * 0.7, 100)
+        }
+        
+      case 'memory-leak':
+        // Memory leak - progressively slower
+        const slowdownFactor = 1 + (elapsed / job.duration) * 0.5
+        return Math.min(baseProgress / slowdownFactor, 100)
+        
+      case 'unstable':
+        // Unstable - random speed variations
+        const randomFactor = 0.5 + Math.random() * 1.0
+        return Math.min(baseProgress * randomFactor, 100)
+        
+      default:
+        return baseProgress
+    }
+  }
+
   private completeJob(job: Job): void {
     this.clearJobInterval(job.id)
     job.endTime = Date.now()
     job.progress = 100
 
-    // Simulate failure based on job type
-    const failureRate = this.getFailureRate(job.type)
-    const shouldFail = Math.random() < failureRate
+    // Use job-specific failure rate or fall back to type-based rate
+    const failureRate = job.failureRate ?? this.getFailureRate(job.type)
+    let shouldFail = Math.random() < failureRate
+
+    // Increase failure chance for unstable behavior
+    if (job.behavior === 'unstable') {
+      shouldFail = Math.random() < (failureRate * 1.5)
+    }
 
     if (shouldFail) {
       job.status = 'failed'
-      job.error = this.generateErrorMessage(job.type)
+      job.error = this.generateErrorMessage(job.type, job.behavior)
     } else {
       job.status = 'completed'
     }
@@ -217,7 +256,39 @@ export class JobSimulator {
     return rates[type] || 0.1
   }
 
-  private generateErrorMessage(type: Job['type']): string {
+  private generateErrorMessage(type: Job['type'], behavior?: Job['behavior']): string {
+    // Behavior-specific errors
+    if (behavior) {
+      const behaviorErrors = {
+        'unstable': [
+          'Random system instability detected',
+          'Unexpected process termination',
+          'Resource contention detected'
+        ],
+        'slow-start': [
+          'Initialization timeout exceeded',
+          'Dependencies loading failed',
+          'Service startup error'
+        ],
+        'burst': [
+          'Rate limiter triggered',
+          'Burst capacity exceeded',
+          'Throttling mechanisms activated'
+        ],
+        'memory-leak': [
+          'Out of memory error',
+          'Garbage collection failure',
+          'Memory allocation failed'
+        ]
+      }
+
+      const behaviorSpecificErrors = behaviorErrors[behavior]
+      if (behaviorSpecificErrors && Math.random() < 0.7) {
+        return behaviorSpecificErrors[Math.floor(Math.random() * behaviorSpecificErrors.length)]
+      }
+    }
+
+    // Type-specific errors (existing)
     const errors = {
       'data-processing': [
         'Database connection timeout',
