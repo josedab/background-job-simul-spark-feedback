@@ -10,6 +10,7 @@ import { WorkflowCard } from '@/components/WorkflowCard'
 import { DependencyManager } from '@/components/DependencyManager'
 import { DependencyGraph } from '@/components/DependencyGraph'
 import { DependencyAnalytics } from '@/components/DependencyAnalytics'
+import { OptimizationRecommendations } from '@/components/OptimizationRecommendations'
 import { JobSimulator } from '@/lib/job-simulator'
 import { Job, JobPriority, Workflow } from '@/lib/job-utils'
 import { Trash2, RefreshCw, Workflow as WorkflowIcon } from '@phosphor-icons/react'
@@ -187,6 +188,11 @@ function App() {
         {/* Dependency Analytics - Show if there are multiple jobs */}
         {jobs.length > 1 && (
           <DependencyAnalytics jobs={jobs} />
+        )}
+
+        {/* Optimization Recommendations - Show if there are jobs to analyze */}
+        {jobs.length > 0 && (
+          <OptimizationRecommendations jobs={jobs} />
         )}
 
         <div className="space-y-6">
