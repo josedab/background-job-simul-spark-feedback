@@ -1,3 +1,7 @@
+⚠️⚠️⚠️
+This repo is used for feedback purposes for the github/spark team. Reach out to me @josedab or @zack-burch for more questions
+⚠️⚠️⚠️
+
 # ✨ Welcome to Your Spark Template!
 You've just launched your brand-new Spark Template Codespace — everything’s fired up and ready for you to explore, build, and create with Spark!
 
